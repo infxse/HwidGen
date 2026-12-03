@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hwidgen"
-version = "1.0.2"
+version = "1.0.3"
 description = "Generate a unique hardware ID (HWID) for Windows, macOS, and Linux"
 readme = "README.md"
 license = "MIT"
@@ -30,3 +30,6 @@ packages = ["hwidgen"]
 
 [tool.setuptools.package-dir]
 hwidgen = "src"
+
+[tool.ruff.lint]
+ignore = ["N999"]

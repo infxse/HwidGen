@@ -1,3 +1,3 @@
-from .HwidGenerator import HWIDGenerator, HWIDError
+from .HwidGenerator import HWIDError, HWIDGenerator
 
-__all__ = ["HWIDGenerator", "HWIDError"]
+__all__ = ["HWIDError", "HWIDGenerator"]

@@ -1,7 +1,7 @@
-from hashlib import sha256
 import platform
 import re
 import subprocess
+from hashlib import sha256
 
 
 class HWIDError(Exception):
@@ -52,30 +52,35 @@ class HWIDGenerator:
     @staticmethod
     def _get_mac_hwid() -> str:
         ioreg_out = subprocess.check_output(
-            "ioreg -rd1 -c IOPlatformExpertDevice", shell=True
+            ["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"]
         ).decode()
-        platform_uuid = (
-            re.search(r'"IOPlatformUUID"\s*=\s*"([^"]+)"', ioreg_out).group(1).encode()
-        )
-        platform_serial = (
-            re.search(r'"IOPlatformSerialNumber"\s*=\s*"([^"]+)"', ioreg_out)
-            .group(1)
-            .encode()
-        )
-        volume_uuid = (
-            subprocess.check_output(
-                'diskutil info / | grep "Volume UUID"', shell=True
-            )
-            .decode()
-            .split()[-1]
-            .encode()
-        )
+
+        uuid_match = re.search(r'"IOPlatformUUID"\s*=\s*"([^"]+)"', ioreg_out)
+        if not uuid_match:
+            raise HWIDError("Could not find IOPlatformUUID in ioreg output")
+        platform_uuid = uuid_match.group(1).encode()
+
+        serial_match = re.search(r'"IOPlatformSerialNumber"\s*=\s*"([^"]+)"', ioreg_out)
+        if not serial_match:
+            raise HWIDError("Could not find IOPlatformSerialNumber in ioreg output")
+        platform_serial = serial_match.group(1).encode()
+
+        diskutil_out = subprocess.check_output(
+            ["diskutil", "info", "/"]
+        ).decode()
+        for line in diskutil_out.splitlines():
+            if "Volume UUID" in line:
+                volume_uuid = line.split()[-1].encode()
+                break
+        else:
+            raise HWIDError("Could not find Volume UUID in diskutil output")
 
         return sha256(platform_uuid + platform_serial + volume_uuid).hexdigest()
 
     @staticmethod
     def _get_linux_hwid() -> str:
-        cpu_id = subprocess.check_output("cat /etc/machine-id", shell=True).strip()
+        with open("/etc/machine-id", "rb") as f:
+            cpu_id = f.read().strip()
 
         primary_disk = (
             subprocess.check_output(
