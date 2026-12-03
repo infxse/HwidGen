@@ -1,7 +1,7 @@
-from hashlib import sha256
 import platform
 import re
 import subprocess
+from hashlib import sha256
 
 
 class HWIDError(Exception):

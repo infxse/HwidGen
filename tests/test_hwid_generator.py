@@ -1,8 +1,9 @@
 from hashlib import sha256
-from src.HwidGenerator import HWIDGenerator, HWIDError
-from unittest import TestCase
-from unittest.mock import patch, MagicMock, mock_open
 from subprocess import CalledProcessError
+from unittest import TestCase
+from unittest.mock import MagicMock, mock_open, patch
+
+from src.HwidGenerator import HWIDError, HWIDGenerator
 
 
 class TestHwidGeneratorWindows(TestCase):
@@ -145,37 +146,31 @@ class TestHwidGeneratorWindowsFailures(TestCase):
     def test_powershell_truncated_output_raises(self, _mock_check_output, _mock_platform):
         # PowerShell returns fewer lines than expected — output[1] raises IndexError
         mock_winreg = MagicMock()
-        with patch.dict("sys.modules", {"winreg": mock_winreg}):
-            with self.assertRaises(IndexError):
-                HWIDGenerator.get_hwid()
+        with patch.dict("sys.modules", {"winreg": mock_winreg}), self.assertRaises(IndexError):
+            HWIDGenerator.get_hwid()
 
     @patch("platform.system", return_value="Windows")
     @patch("subprocess.check_output", side_effect=CalledProcessError(1, "powershell"))
     def test_powershell_command_failure_raises(self, _mock_check_output, _mock_platform):
         mock_winreg = MagicMock()
-        with patch.dict("sys.modules", {"winreg": mock_winreg}):
-            with self.assertRaises(CalledProcessError):
-                HWIDGenerator.get_hwid()
+        with patch.dict("sys.modules", {"winreg": mock_winreg}), self.assertRaises(CalledProcessError):
+            HWIDGenerator.get_hwid()
 
     @patch("platform.system", return_value="Windows")
     @patch("subprocess.check_output", return_value=b"CPU123\nVOL456")
     def test_registry_open_key_failure_raises(self, _mock_check_output, _mock_platform):
-        # Registry key doesn't exist (e.g. non-standard Windows install)
         mock_winreg = MagicMock()
         mock_winreg.OpenKey.side_effect = OSError("Registry key not found")
-        with patch.dict("sys.modules", {"winreg": mock_winreg}):
-            with self.assertRaises(OSError):
-                HWIDGenerator.get_hwid()
+        with patch.dict("sys.modules", {"winreg": mock_winreg}), self.assertRaises(OSError):
+            HWIDGenerator.get_hwid()
 
     @patch("platform.system", return_value="Windows")
     @patch("subprocess.check_output", return_value=b"CPU123\nVOL456")
     def test_registry_query_failure_raises(self, _mock_check_output, _mock_platform):
-        # Key opens but MachineGuid value is missing
         mock_winreg = MagicMock()
         mock_winreg.QueryValueEx.side_effect = OSError("Value not found")
-        with patch.dict("sys.modules", {"winreg": mock_winreg}):
-            with self.assertRaises(OSError):
-                HWIDGenerator.get_hwid()
+        with patch.dict("sys.modules", {"winreg": mock_winreg}), self.assertRaises(OSError):
+            HWIDGenerator.get_hwid()
 
 
 class TestHwidGeneratorLinuxFailures(TestCase):
