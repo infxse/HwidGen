@@ -30,3 +30,6 @@ packages = ["hwidgen"]
 
 [tool.setuptools.package-dir]
 hwidgen = "src"
+
+[tool.ruff.lint]
+ignore = ["N999"]
